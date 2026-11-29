@@ -1,41 +1,38 @@
-@model IEnumerable<NorthwindIntegral.Models.EmployeeTerritory>
-
+@model IEnumerable<EmployeeTerritory>
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Employee Territories";
 }
-
-<h1>Index</h1>
-
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Employee)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Territory)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.Employee.EmployeeId)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Territory.TerritoryId)
-            </td>
-            <td>
-                @Html.ActionLink("Edit", "Edit", new { /* id=item.PrimaryKey */ }) |
-                @Html.ActionLink("Details", "Details", new { /* id=item.PrimaryKey */ }) |
-                @Html.ActionLink("Delete", "Delete", new { /* id=item.PrimaryKey */ })
-            </td>
-        </tr>
-}
-    </tbody>
-</table>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Employee Territories</h1>
+    <a asp-action="Create" class="btn btn-success">Assign territory</a>
+</div>
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle">
+        <thead class="nw-thead">
+            <tr>
+                <th>Employee</th>
+                <th>Territory</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.Employee.LastName, @item.Employee.FirstName</td>
+                    <td>@item.TerritoryId - @item.Territory.TerritoryDescription</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Details" asp-route-employeeId="@item.EmployeeId" asp-route-territoryId="@item.TerritoryId" class="btn btn-sm btn-outline-primary">Details</a>
+                        <a asp-action="Edit" asp-route-employeeId="@item.EmployeeId" asp-route-territoryId="@item.TerritoryId" class="btn btn-sm btn-outline-warning">Edit</a>
+                        <a asp-action="Delete" asp-route-employeeId="@item.EmployeeId" asp-route-territoryId="@item.TerritoryId" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr><td colspan="3" class="text-center text-muted">No records found.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" />
