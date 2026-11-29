@@ -1,0 +1,23 @@
+@model Product
+<dl class="row">
+    <dt class="col-sm-3">ID</dt>
+    <dd class="col-sm-9">@Model.ProductId</dd>
+    <dt class="col-sm-3">Product name</dt>
+    <dd class="col-sm-9">@Model.ProductName</dd>
+    <dt class="col-sm-3">Category</dt>
+    <dd class="col-sm-9">@Model.Category?.CategoryName</dd>
+    <dt class="col-sm-3">Supplier</dt>
+    <dd class="col-sm-9">@Model.Supplier?.CompanyName</dd>
+    <dt class="col-sm-3">Quantity per unit</dt>
+    <dd class="col-sm-9">@Model.QuantityPerUnit</dd>
+    <dt class="col-sm-3">Unit price</dt>
+    <dd class="col-sm-9">@(Model.UnitPrice?.ToString("0.00"))</dd>
+    <dt class="col-sm-3">Units in stock</dt>
+    <dd class="col-sm-9">@Model.UnitsInStock</dd>
+    <dt class="col-sm-3">Units on order</dt>
+    <dd class="col-sm-9">@Model.UnitsOnOrder</dd>
+    <dt class="col-sm-3">Reorder level</dt>
+    <dd class="col-sm-9">@Model.ReorderLevel</dd>
+    <dt class="col-sm-3">Discontinued</dt>
+    <dd class="col-sm-9">@(Model.Discontinued ? "Yes" : "No")</dd>
+</dl>

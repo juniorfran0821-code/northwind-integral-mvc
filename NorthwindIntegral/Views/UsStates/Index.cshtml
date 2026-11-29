@@ -1,47 +1,42 @@
-@model IEnumerable<NorthwindIntegral.Models.UsState>
-
+@model IEnumerable<UsState>
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "US States";
 }
-
-<h1>Index</h1>
-
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.StateName)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.StateAbbr)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.StateRegion)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(modelItem => item.StateName)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.StateAbbr)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.StateRegion)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.StateId">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.StateId">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.StateId">Delete</a>
-            </td>
-        </tr>
-}
-    </tbody>
-</table>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">US States</h1>
+    <a asp-action="Create" class="btn btn-success">New state</a>
+</div>
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle">
+        <thead class="nw-thead">
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Abbreviation</th>
+                <th>Region</th>
+                <th class="text-end">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.StateId</td>
+                    <td>@item.StateName</td>
+                    <td>@item.StateAbbr</td>
+                    <td>@item.StateRegion</td>
+                    <td class="text-end text-nowrap">
+                        <a asp-action="Details" asp-route-id="@item.StateId" class="btn btn-sm btn-outline-primary">Details</a>
+                        <a asp-action="Edit" asp-route-id="@item.StateId" class="btn btn-sm btn-outline-warning">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@item.StateId" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+            @if (!Model.Any())
+            {
+                <tr><td colspan="5" class="text-center text-muted">No records found.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" />

@@ -1,0 +1,23 @@
+@model Order
+<dl class="row">
+    <dt class="col-sm-3">Order ID</dt>
+    <dd class="col-sm-9">@Model.OrderId</dd>
+    <dt class="col-sm-3">Customer</dt>
+    <dd class="col-sm-9">@Model.Customer?.CompanyName</dd>
+    <dt class="col-sm-3">Employee</dt>
+    <dd class="col-sm-9">@(Model.Employee == null ? "-" : Model.Employee.LastName + ", " + Model.Employee.FirstName)</dd>
+    <dt class="col-sm-3">Shipper</dt>
+    <dd class="col-sm-9">@Model.ShipViaNavigation?.CompanyName</dd>
+    <dt class="col-sm-3">Order date</dt>
+    <dd class="col-sm-9">@(Model.OrderDate?.ToString("yyyy-MM-dd"))</dd>
+    <dt class="col-sm-3">Required date</dt>
+    <dd class="col-sm-9">@(Model.RequiredDate?.ToString("yyyy-MM-dd"))</dd>
+    <dt class="col-sm-3">Shipped date</dt>
+    <dd class="col-sm-9">@(Model.ShippedDate?.ToString("yyyy-MM-dd"))</dd>
+    <dt class="col-sm-3">Freight</dt>
+    <dd class="col-sm-9">@(Model.Freight?.ToString("0.00"))</dd>
+    <dt class="col-sm-3">Ship name</dt>
+    <dd class="col-sm-9">@Model.ShipName</dd>
+    <dt class="col-sm-3">Ship address</dt>
+    <dd class="col-sm-9">@Model.ShipAddress, @Model.ShipCity @Model.ShipRegion @Model.ShipPostalCode, @Model.ShipCountry</dd>
+</dl>

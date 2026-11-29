@@ -1,0 +1,25 @@
+@model Employee
+<dl class="row">
+    <dt class="col-sm-3">ID</dt>
+    <dd class="col-sm-9">@Model.EmployeeId</dd>
+    <dt class="col-sm-3">Name</dt>
+    <dd class="col-sm-9">@Model.TitleOfCourtesy @Model.FirstName @Model.LastName</dd>
+    <dt class="col-sm-3">Job title</dt>
+    <dd class="col-sm-9">@Model.Title</dd>
+    <dt class="col-sm-3">Birth date</dt>
+    <dd class="col-sm-9">@(Model.BirthDate?.ToString("yyyy-MM-dd"))</dd>
+    <dt class="col-sm-3">Hire date</dt>
+    <dd class="col-sm-9">@(Model.HireDate?.ToString("yyyy-MM-dd"))</dd>
+    <dt class="col-sm-3">Address</dt>
+    <dd class="col-sm-9">@Model.Address, @Model.City @Model.Region @Model.PostalCode, @Model.Country</dd>
+    <dt class="col-sm-3">Home phone</dt>
+    <dd class="col-sm-9">@Model.HomePhone</dd>
+    <dt class="col-sm-3">Extension</dt>
+    <dd class="col-sm-9">@Model.Extension</dd>
+    <dt class="col-sm-3">Reports to</dt>
+    <dd class="col-sm-9">@(Model.ReportsToNavigation == null ? "-" : Model.ReportsToNavigation.LastName + ", " + Model.ReportsToNavigation.FirstName)</dd>
+    <dt class="col-sm-3">Photo path</dt>
+    <dd class="col-sm-9">@Model.PhotoPath</dd>
+    <dt class="col-sm-3">Notes</dt>
+    <dd class="col-sm-9">@Model.Notes</dd>
+</dl>

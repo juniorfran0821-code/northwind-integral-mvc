@@ -1,0 +1,8 @@
+@model Region
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="RegionDescription" class="form-label">Description</label>
+        <input asp-for="RegionDescription" class="form-control" />
+        <span asp-validation-for="RegionDescription" class="text-danger"></span>
+    </div>
+</div>

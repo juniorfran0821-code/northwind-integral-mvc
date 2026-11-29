@@ -1,0 +1,11 @@
+@model Category
+@{
+    ViewData["Title"] = "Delete category";
+}
+<h1 class="h3">Delete category</h1>
+<div class="alert alert-warning">Are you sure you want to delete this category?</div>
+<partial name="_Info" />
+<form asp-action="Delete" asp-route-id="@Model.CategoryId">
+    <button type="submit" class="btn btn-danger">Delete</button>
+    <a asp-action="Index" class="btn btn-secondary">Back to list</a>
+</form>

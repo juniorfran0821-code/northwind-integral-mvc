@@ -1,9 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using NorthwindIntegral.Data;
 using NorthwindIntegral.Models;
@@ -12,6 +8,7 @@ namespace NorthwindIntegral.Controllers
 {
     public class UsStatesController : Controller
     {
+        private const int PageSize = 5;
         private readonly NorthwindContext _context;
 
         public UsStatesController(NorthwindContext context)
@@ -19,139 +16,95 @@ namespace NorthwindIntegral.Controllers
             _context = context;
         }
 
-        // GET: UsStates
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1)
         {
-            return View(await _context.UsStates.ToListAsync());
+            var totalRecords = await _context.UsStates.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalRecords / (double)PageSize));
+            page = Math.Clamp(page, 1, totalPages);
+            var items = await _context.UsStates
+                .OrderBy(s => s.StateId)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .ToListAsync();
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalRecords = totalRecords;
+            return View(items);
         }
 
-        // GET: UsStates/Details/5
         public async Task<IActionResult> Details(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var usState = await _context.UsStates
-                .FirstOrDefaultAsync(m => m.StateId == id);
-            if (usState == null)
-            {
-                return NotFound();
-            }
-
-            return View(usState);
+            if (id == null) return NotFound();
+            var state = await _context.UsStates.FirstOrDefaultAsync(s => s.StateId == id);
+            if (state == null) return NotFound();
+            return View(state);
         }
 
-        // GET: UsStates/Create
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: UsStates/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("StateId,StateName,StateAbbr,StateRegion")] UsState usState)
+        public async Task<IActionResult> Create([Bind("StateName,StateAbbr,StateRegion")] UsState usState)
         {
-            if (ModelState.IsValid)
-            {
-                _context.Add(usState);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            return View(usState);
+            Validate(usState);
+            if (!ModelState.IsValid) return View(usState);
+            _context.Add(usState);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "State created successfully.";
+            return RedirectToAction(nameof(Details), new { id = usState.StateId });
         }
 
-        // GET: UsStates/Edit/5
         public async Task<IActionResult> Edit(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var usState = await _context.UsStates.FindAsync(id);
-            if (usState == null)
-            {
-                return NotFound();
-            }
-            return View(usState);
+            if (id == null) return NotFound();
+            var state = await _context.UsStates.FindAsync(id);
+            if (state == null) return NotFound();
+            return View(state);
         }
 
-        // POST: UsStates/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(short id, [Bind("StateId,StateName,StateAbbr,StateRegion")] UsState usState)
         {
-            if (id != usState.StateId)
-            {
-                return NotFound();
-            }
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(usState);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!UsStateExists(usState.StateId))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            return View(usState);
+            if (id != usState.StateId) return NotFound();
+            if (!await _context.UsStates.AnyAsync(s => s.StateId == id)) return NotFound();
+            Validate(usState);
+            if (!ModelState.IsValid) return View(usState);
+            _context.Update(usState);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "State updated successfully.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        // GET: UsStates/Delete/5
         public async Task<IActionResult> Delete(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var usState = await _context.UsStates
-                .FirstOrDefaultAsync(m => m.StateId == id);
-            if (usState == null)
-            {
-                return NotFound();
-            }
-
-            return View(usState);
+            if (id == null) return NotFound();
+            var state = await _context.UsStates.FirstOrDefaultAsync(s => s.StateId == id);
+            if (state == null) return NotFound();
+            return View(state);
         }
 
-        // POST: UsStates/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(short id)
         {
-            var usState = await _context.UsStates.FindAsync(id);
-            if (usState != null)
-            {
-                _context.UsStates.Remove(usState);
-            }
-
+            var state = await _context.UsStates.FindAsync(id);
+            if (state == null) return NotFound();
+            _context.UsStates.Remove(state);
             await _context.SaveChangesAsync();
+            TempData["Success"] = "State deleted successfully.";
             return RedirectToAction(nameof(Index));
         }
 
-        private bool UsStateExists(short id)
+        private void Validate(UsState usState)
         {
-            return _context.UsStates.Any(e => e.StateId == id);
+            if (string.IsNullOrWhiteSpace(usState.StateName))
+                ModelState.AddModelError(nameof(UsState.StateName), "The state name is required.");
+            if (!string.IsNullOrEmpty(usState.StateAbbr) && !Regex.IsMatch(usState.StateAbbr, "^[A-Z]{2}$"))
+                ModelState.AddModelError(nameof(UsState.StateAbbr), "The abbreviation must have 2 uppercase letters.");
         }
     }
 }

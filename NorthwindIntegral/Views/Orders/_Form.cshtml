@@ -1,0 +1,74 @@
+@model Order
+<div class="row g-3">
+    <div class="col-md-4">
+        <label asp-for="CustomerId" class="form-label">Customer</label>
+        <select asp-for="CustomerId" class="form-select" asp-items="ViewBag.CustomerId">
+            <option value="">-- None --</option>
+        </select>
+        <span asp-validation-for="CustomerId" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="EmployeeId" class="form-label">Employee</label>
+        <select asp-for="EmployeeId" class="form-select" asp-items="ViewBag.EmployeeId">
+            <option value="">-- None --</option>
+        </select>
+        <span asp-validation-for="EmployeeId" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="ShipVia" class="form-label">Shipper</label>
+        <select asp-for="ShipVia" class="form-select" asp-items="ViewBag.ShipVia">
+            <option value="">-- None --</option>
+        </select>
+        <span asp-validation-for="ShipVia" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="OrderDate" class="form-label">Order date</label>
+        <input asp-for="OrderDate" class="form-control" />
+        <span asp-validation-for="OrderDate" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="RequiredDate" class="form-label">Required date</label>
+        <input asp-for="RequiredDate" class="form-control" />
+        <span asp-validation-for="RequiredDate" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="ShippedDate" class="form-label">Shipped date</label>
+        <input asp-for="ShippedDate" class="form-control" />
+        <span asp-validation-for="ShippedDate" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="Freight" class="form-label">Freight</label>
+        <input asp-for="Freight" class="form-control" />
+        <span asp-validation-for="Freight" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="ShipName" class="form-label">Ship name</label>
+        <input asp-for="ShipName" class="form-control" />
+        <span asp-validation-for="ShipName" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="ShipAddress" class="form-label">Ship address</label>
+        <input asp-for="ShipAddress" class="form-control" />
+        <span asp-validation-for="ShipAddress" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="ShipCity" class="form-label">Ship city</label>
+        <input asp-for="ShipCity" class="form-control" />
+        <span asp-validation-for="ShipCity" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="ShipRegion" class="form-label">Ship region</label>
+        <input asp-for="ShipRegion" class="form-control" />
+        <span asp-validation-for="ShipRegion" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="ShipPostalCode" class="form-label">Ship postal code</label>
+        <input asp-for="ShipPostalCode" class="form-control" />
+        <span asp-validation-for="ShipPostalCode" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="ShipCountry" class="form-label">Ship country</label>
+        <input asp-for="ShipCountry" class="form-control" />
+        <span asp-validation-for="ShipCountry" class="text-danger"></span>
+    </div>
+</div>

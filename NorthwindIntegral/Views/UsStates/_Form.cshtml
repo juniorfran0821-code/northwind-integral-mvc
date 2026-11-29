@@ -1,0 +1,18 @@
+@model UsState
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="StateName" class="form-label">State name</label>
+        <input asp-for="StateName" class="form-control" />
+        <span asp-validation-for="StateName" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="StateAbbr" class="form-label">Abbreviation (2 letters)</label>
+        <input asp-for="StateAbbr" class="form-control text-uppercase" />
+        <span asp-validation-for="StateAbbr" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="StateRegion" class="form-label">Region</label>
+        <input asp-for="StateRegion" class="form-control" />
+        <span asp-validation-for="StateRegion" class="text-danger"></span>
+    </div>
+</div>

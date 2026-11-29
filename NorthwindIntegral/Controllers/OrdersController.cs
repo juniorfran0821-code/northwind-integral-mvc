@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +8,7 @@ namespace NorthwindIntegral.Controllers
 {
     public class OrdersController : Controller
     {
+        private const int PageSize = 5;
         private readonly NorthwindContext _context;
 
         public OrdersController(NorthwindContext context)
@@ -19,158 +16,142 @@ namespace NorthwindIntegral.Controllers
             _context = context;
         }
 
-        // GET: Orders
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1)
         {
-            var northwindContext = _context.Orders.Include(o => o.Customer).Include(o => o.Employee).Include(o => o.ShipViaNavigation);
-            return View(await northwindContext.ToListAsync());
+            var totalRecords = await _context.Orders.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalRecords / (double)PageSize));
+            page = Math.Clamp(page, 1, totalPages);
+            var items = await _context.Orders
+                .Include(o => o.Customer)
+                .Include(o => o.Employee)
+                .Include(o => o.ShipViaNavigation)
+                .OrderBy(o => o.OrderId)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .ToListAsync();
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalRecords = totalRecords;
+            return View(items);
         }
 
-        // GET: Orders/Details/5
         public async Task<IActionResult> Details(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
             var order = await _context.Orders
                 .Include(o => o.Customer)
                 .Include(o => o.Employee)
                 .Include(o => o.ShipViaNavigation)
-                .FirstOrDefaultAsync(m => m.OrderId == id);
-            if (order == null)
-            {
-                return NotFound();
-            }
-
+                .FirstOrDefaultAsync(o => o.OrderId == id);
+            if (order == null) return NotFound();
             return View(order);
         }
 
-        // GET: Orders/Create
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewData["CustomerId"] = new SelectList(_context.Customers, "CustomerId", "CustomerId");
-            ViewData["EmployeeId"] = new SelectList(_context.Employees, "EmployeeId", "EmployeeId");
-            ViewData["ShipVia"] = new SelectList(_context.Shippers, "ShipperId", "ShipperId");
-            return View();
+            await LoadListsAsync();
+            return View(new Order { OrderDate = DateOnly.FromDateTime(DateTime.Today) });
         }
 
-        // POST: Orders/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("OrderId,CustomerId,EmployeeId,OrderDate,RequiredDate,ShippedDate,ShipVia,Freight,ShipName,ShipAddress,ShipCity,ShipRegion,ShipPostalCode,ShipCountry")] Order order)
+        public async Task<IActionResult> Create([Bind("CustomerId,EmployeeId,OrderDate,RequiredDate,ShippedDate,ShipVia,Freight,ShipName,ShipAddress,ShipCity,ShipRegion,ShipPostalCode,ShipCountry")] Order order)
         {
-            if (ModelState.IsValid)
+            await ValidateAsync(order);
+            if (!ModelState.IsValid)
             {
-                _context.Add(order);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                await LoadListsAsync(order.CustomerId, order.EmployeeId, order.ShipVia);
+                return View(order);
             }
-            ViewData["CustomerId"] = new SelectList(_context.Customers, "CustomerId", "CustomerId", order.CustomerId);
-            ViewData["EmployeeId"] = new SelectList(_context.Employees, "EmployeeId", "EmployeeId", order.EmployeeId);
-            ViewData["ShipVia"] = new SelectList(_context.Shippers, "ShipperId", "ShipperId", order.ShipVia);
-            return View(order);
+            _context.Add(order);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Order created successfully.";
+            return RedirectToAction(nameof(Details), new { id = order.OrderId });
         }
 
-        // GET: Orders/Edit/5
         public async Task<IActionResult> Edit(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
             var order = await _context.Orders.FindAsync(id);
-            if (order == null)
-            {
-                return NotFound();
-            }
-            ViewData["CustomerId"] = new SelectList(_context.Customers, "CustomerId", "CustomerId", order.CustomerId);
-            ViewData["EmployeeId"] = new SelectList(_context.Employees, "EmployeeId", "EmployeeId", order.EmployeeId);
-            ViewData["ShipVia"] = new SelectList(_context.Shippers, "ShipperId", "ShipperId", order.ShipVia);
+            if (order == null) return NotFound();
+            await LoadListsAsync(order.CustomerId, order.EmployeeId, order.ShipVia);
             return View(order);
         }
 
-        // POST: Orders/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(short id, [Bind("OrderId,CustomerId,EmployeeId,OrderDate,RequiredDate,ShippedDate,ShipVia,Freight,ShipName,ShipAddress,ShipCity,ShipRegion,ShipPostalCode,ShipCountry")] Order order)
         {
-            if (id != order.OrderId)
+            if (id != order.OrderId) return NotFound();
+            if (!await _context.Orders.AnyAsync(o => o.OrderId == id)) return NotFound();
+            await ValidateAsync(order);
+            if (!ModelState.IsValid)
             {
-                return NotFound();
+                await LoadListsAsync(order.CustomerId, order.EmployeeId, order.ShipVia);
+                return View(order);
             }
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(order);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!OrderExists(order.OrderId))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            ViewData["CustomerId"] = new SelectList(_context.Customers, "CustomerId", "CustomerId", order.CustomerId);
-            ViewData["EmployeeId"] = new SelectList(_context.Employees, "EmployeeId", "EmployeeId", order.EmployeeId);
-            ViewData["ShipVia"] = new SelectList(_context.Shippers, "ShipperId", "ShipperId", order.ShipVia);
-            return View(order);
+            _context.Update(order);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Order updated successfully.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        // GET: Orders/Delete/5
         public async Task<IActionResult> Delete(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
             var order = await _context.Orders
                 .Include(o => o.Customer)
                 .Include(o => o.Employee)
                 .Include(o => o.ShipViaNavigation)
-                .FirstOrDefaultAsync(m => m.OrderId == id);
-            if (order == null)
-            {
-                return NotFound();
-            }
-
+                .FirstOrDefaultAsync(o => o.OrderId == id);
+            if (order == null) return NotFound();
             return View(order);
         }
 
-        // POST: Orders/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(short id)
         {
             var order = await _context.Orders.FindAsync(id);
-            if (order != null)
+            if (order == null) return NotFound();
+            if (await _context.OrderDetails.AnyAsync(d => d.OrderId == id))
             {
-                _context.Orders.Remove(order);
+                TempData["Error"] = "The order cannot be deleted because it has order details.";
+                return RedirectToAction(nameof(Index));
             }
-
+            _context.Orders.Remove(order);
             await _context.SaveChangesAsync();
+            TempData["Success"] = "Order deleted successfully.";
             return RedirectToAction(nameof(Index));
         }
 
-        private bool OrderExists(short id)
+        private async Task ValidateAsync(Order order)
         {
-            return _context.Orders.Any(e => e.OrderId == id);
+            if (order.CustomerId != null && !await _context.Customers.AnyAsync(c => c.CustomerId == order.CustomerId))
+                ModelState.AddModelError(nameof(Order.CustomerId), "Select a valid customer.");
+            if (order.EmployeeId != null && !await _context.Employees.AnyAsync(e => e.EmployeeId == order.EmployeeId))
+                ModelState.AddModelError(nameof(Order.EmployeeId), "Select a valid employee.");
+            if (order.ShipVia != null && !await _context.Shippers.AnyAsync(s => s.ShipperId == order.ShipVia))
+                ModelState.AddModelError(nameof(Order.ShipVia), "Select a valid shipper.");
+            if (order.Freight < 0)
+                ModelState.AddModelError(nameof(Order.Freight), "The freight cannot be negative.");
+            if (order.OrderDate != null && order.RequiredDate < order.OrderDate)
+                ModelState.AddModelError(nameof(Order.RequiredDate), "The required date cannot be earlier than the order date.");
+            if (order.OrderDate != null && order.ShippedDate < order.OrderDate)
+                ModelState.AddModelError(nameof(Order.ShippedDate), "The shipped date cannot be earlier than the order date.");
+        }
+
+        private async Task LoadListsAsync(string? customerId = null, short? employeeId = null, short? shipVia = null)
+        {
+            var customers = await _context.Customers.OrderBy(c => c.CompanyName).ToListAsync();
+            var employees = await _context.Employees
+                .OrderBy(e => e.LastName)
+                .Select(e => new { e.EmployeeId, FullName = e.LastName + ", " + e.FirstName })
+                .ToListAsync();
+            var shippers = await _context.Shippers.OrderBy(s => s.CompanyName).ToListAsync();
+            ViewData["CustomerId"] = new SelectList(customers, "CustomerId", "CompanyName", customerId);
+            ViewData["EmployeeId"] = new SelectList(employees, "EmployeeId", "FullName", employeeId);
+            ViewData["ShipVia"] = new SelectList(shippers, "ShipperId", "CompanyName", shipVia);
         }
     }
 }

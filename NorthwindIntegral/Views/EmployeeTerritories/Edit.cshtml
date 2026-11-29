@@ -1,30 +1,30 @@
-@model NorthwindIntegral.Models.EmployeeTerritory
-
+@model EmployeeTerritory
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Edit assignment";
 }
-
-<h1>Edit</h1>
-
-<h4>EmployeeTerritory</h4>
+<h1 class="h3">Edit assignment</h1>
 <hr />
 <div class="row">
-    <div class="col-md-4">
+    <div class="col-md-6">
         <form asp-action="Edit">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <input type="hidden" asp-for="EmployeeId" />
-            <input type="hidden" asp-for="TerritoryId" />
-            <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
+            <input type="hidden" name="originalEmployeeId" value="@ViewBag.OriginalEmployeeId" />
+            <input type="hidden" name="originalTerritoryId" value="@ViewBag.OriginalTerritoryId" />
+            <div class="mb-3">
+                <label asp-for="EmployeeId" class="form-label">Employee</label>
+                <select asp-for="EmployeeId" class="form-select" asp-items="ViewBag.EmployeeId"></select>
+                <span asp-validation-for="EmployeeId" class="text-danger"></span>
             </div>
+            <div class="mb-3">
+                <label asp-for="TerritoryId" class="form-label">Territory</label>
+                <select asp-for="TerritoryId" class="form-select" asp-items="ViewBag.TerritoryId"></select>
+                <span asp-validation-for="TerritoryId" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a asp-action="Index" class="btn btn-secondary">Back to list</a>
         </form>
     </div>
 </div>
-
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
-
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }

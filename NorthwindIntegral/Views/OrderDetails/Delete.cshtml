@@ -1,52 +1,25 @@
-@model NorthwindIntegral.Models.OrderDetail
-
+@model OrderDetail
 @{
-    ViewData["Title"] = "Delete";
+    ViewData["Title"] = "Delete order detail";
 }
-
-<h1>Delete</h1>
-
-<h3>Are you sure you want to delete this?</h3>
-<div>
-    <h4>OrderDetail</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.UnitPrice)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.UnitPrice)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Quantity)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Quantity)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Discount)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Discount)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Order)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Order.OrderId)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Product)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Product.ProductId)
-        </dd>
-    </dl>
-    
-    <form asp-action="Delete">
-        <input type="hidden" asp-for="OrderId" />
-        <input type="hidden" asp-for="ProductId" />
-        <input type="submit" value="Delete" class="btn btn-danger" /> |
-        <a asp-action="Index">Back to List</a>
-    </form>
-</div>
+<h1 class="h3">Delete order detail</h1>
+<p class="text-danger">Are you sure you want to delete this record?</p>
+<hr />
+<dl class="row">
+    <dt class="col-sm-3">Order</dt>
+    <dd class="col-sm-9">#@Model.OrderId - @Model.Order.Customer?.CompanyName</dd>
+    <dt class="col-sm-3">Product</dt>
+    <dd class="col-sm-9">@Model.Product.ProductName</dd>
+    <dt class="col-sm-3">Unit price</dt>
+    <dd class="col-sm-9">@(Model.UnitPrice.ToString("0.00"))</dd>
+    <dt class="col-sm-3">Quantity</dt>
+    <dd class="col-sm-9">@Model.Quantity</dd>
+    <dt class="col-sm-3">Discount</dt>
+    <dd class="col-sm-9">@(Model.Discount.ToString("P0"))</dd>
+</dl>
+<form asp-action="Delete">
+    <input type="hidden" name="orderId" value="@Model.OrderId" />
+    <input type="hidden" name="productId" value="@Model.ProductId" />
+    <button type="submit" class="btn btn-danger">Delete</button>
+    <a asp-action="Index" class="btn btn-secondary">Back to list</a>
+</form>

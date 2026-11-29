@@ -1,36 +1,28 @@
-@model NorthwindIntegral.Models.EmployeeTerritory
-
+@model EmployeeTerritory
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Assign territory";
 }
-
-<h1>Create</h1>
-
-<h4>EmployeeTerritory</h4>
+<h1 class="h3">Assign territory</h1>
 <hr />
 <div class="row">
-    <div class="col-md-4">
+    <div class="col-md-6">
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
-                <label asp-for="EmployeeId" class="control-label"></label>
-                <select asp-for="EmployeeId" class ="form-control" asp-items="ViewBag.EmployeeId"></select>
+            <div class="mb-3">
+                <label asp-for="EmployeeId" class="form-label">Employee</label>
+                <select asp-for="EmployeeId" class="form-select" asp-items="ViewBag.EmployeeId"></select>
+                <span asp-validation-for="EmployeeId" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <label asp-for="TerritoryId" class="control-label"></label>
-                <select asp-for="TerritoryId" class ="form-control" asp-items="ViewBag.TerritoryId"></select>
+            <div class="mb-3">
+                <label asp-for="TerritoryId" class="form-label">Territory</label>
+                <select asp-for="TerritoryId" class="form-select" asp-items="ViewBag.TerritoryId"></select>
+                <span asp-validation-for="TerritoryId" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
-            </div>
+            <button type="submit" class="btn btn-success">Create</button>
+            <a asp-action="Index" class="btn btn-secondary">Back to list</a>
         </form>
     </div>
 </div>
-
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
-
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }

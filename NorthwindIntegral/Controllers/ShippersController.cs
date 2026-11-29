@@ -1,9 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using NorthwindIntegral.Data;
 using NorthwindIntegral.Models;
@@ -12,6 +7,7 @@ namespace NorthwindIntegral.Controllers
 {
     public class ShippersController : Controller
     {
+        private const int PageSize = 5;
         private readonly NorthwindContext _context;
 
         public ShippersController(NorthwindContext context)
@@ -19,139 +15,90 @@ namespace NorthwindIntegral.Controllers
             _context = context;
         }
 
-        // GET: Shippers
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1)
         {
-            return View(await _context.Shippers.ToListAsync());
+            var totalRecords = await _context.Shippers.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalRecords / (double)PageSize));
+            page = Math.Clamp(page, 1, totalPages);
+            var items = await _context.Shippers
+                .OrderBy(s => s.ShipperId)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .ToListAsync();
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalRecords = totalRecords;
+            return View(items);
         }
 
-        // GET: Shippers/Details/5
         public async Task<IActionResult> Details(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var shipper = await _context.Shippers
-                .FirstOrDefaultAsync(m => m.ShipperId == id);
-            if (shipper == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
+            var shipper = await _context.Shippers.FirstOrDefaultAsync(s => s.ShipperId == id);
+            if (shipper == null) return NotFound();
             return View(shipper);
         }
 
-        // GET: Shippers/Create
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: Shippers/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("ShipperId,CompanyName,Phone")] Shipper shipper)
+        public async Task<IActionResult> Create([Bind("CompanyName,Phone")] Shipper shipper)
         {
-            if (ModelState.IsValid)
-            {
-                _context.Add(shipper);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            return View(shipper);
+            if (!ModelState.IsValid) return View(shipper);
+            _context.Add(shipper);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Shipper created successfully.";
+            return RedirectToAction(nameof(Details), new { id = shipper.ShipperId });
         }
 
-        // GET: Shippers/Edit/5
         public async Task<IActionResult> Edit(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
             var shipper = await _context.Shippers.FindAsync(id);
-            if (shipper == null)
-            {
-                return NotFound();
-            }
+            if (shipper == null) return NotFound();
             return View(shipper);
         }
 
-        // POST: Shippers/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(short id, [Bind("ShipperId,CompanyName,Phone")] Shipper shipper)
         {
-            if (id != shipper.ShipperId)
-            {
-                return NotFound();
-            }
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(shipper);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!ShipperExists(shipper.ShipperId))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            return View(shipper);
+            if (id != shipper.ShipperId) return NotFound();
+            if (!await _context.Shippers.AnyAsync(s => s.ShipperId == id)) return NotFound();
+            if (!ModelState.IsValid) return View(shipper);
+            _context.Update(shipper);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Shipper updated successfully.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        // GET: Shippers/Delete/5
         public async Task<IActionResult> Delete(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var shipper = await _context.Shippers
-                .FirstOrDefaultAsync(m => m.ShipperId == id);
-            if (shipper == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
+            var shipper = await _context.Shippers.FirstOrDefaultAsync(s => s.ShipperId == id);
+            if (shipper == null) return NotFound();
             return View(shipper);
         }
 
-        // POST: Shippers/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(short id)
         {
             var shipper = await _context.Shippers.FindAsync(id);
-            if (shipper != null)
+            if (shipper == null) return NotFound();
+            if (await _context.Orders.AnyAsync(o => o.ShipVia == id))
             {
-                _context.Shippers.Remove(shipper);
+                TempData["Error"] = "The shipper cannot be deleted because it has related orders.";
+                return RedirectToAction(nameof(Index));
             }
-
+            _context.Shippers.Remove(shipper);
             await _context.SaveChangesAsync();
+            TempData["Success"] = "Shipper deleted successfully.";
             return RedirectToAction(nameof(Index));
-        }
-
-        private bool ShipperExists(short id)
-        {
-            return _context.Shippers.Any(e => e.ShipperId == id);
         }
     }
 }

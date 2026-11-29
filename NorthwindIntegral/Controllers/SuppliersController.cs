@@ -1,9 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using NorthwindIntegral.Data;
 using NorthwindIntegral.Models;
@@ -12,6 +7,7 @@ namespace NorthwindIntegral.Controllers
 {
     public class SuppliersController : Controller
     {
+        private const int PageSize = 5;
         private readonly NorthwindContext _context;
 
         public SuppliersController(NorthwindContext context)
@@ -19,139 +15,90 @@ namespace NorthwindIntegral.Controllers
             _context = context;
         }
 
-        // GET: Suppliers
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1)
         {
-            return View(await _context.Suppliers.ToListAsync());
+            var totalRecords = await _context.Suppliers.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalRecords / (double)PageSize));
+            page = Math.Clamp(page, 1, totalPages);
+            var items = await _context.Suppliers
+                .OrderBy(s => s.SupplierId)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .ToListAsync();
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalRecords = totalRecords;
+            return View(items);
         }
 
-        // GET: Suppliers/Details/5
         public async Task<IActionResult> Details(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var supplier = await _context.Suppliers
-                .FirstOrDefaultAsync(m => m.SupplierId == id);
-            if (supplier == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
+            var supplier = await _context.Suppliers.FirstOrDefaultAsync(s => s.SupplierId == id);
+            if (supplier == null) return NotFound();
             return View(supplier);
         }
 
-        // GET: Suppliers/Create
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: Suppliers/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("SupplierId,CompanyName,ContactName,ContactTitle,Address,City,Region,PostalCode,Country,Phone,Fax,Homepage")] Supplier supplier)
+        public async Task<IActionResult> Create([Bind("CompanyName,ContactName,ContactTitle,Address,City,Region,PostalCode,Country,Phone,Fax,Homepage")] Supplier supplier)
         {
-            if (ModelState.IsValid)
-            {
-                _context.Add(supplier);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            return View(supplier);
+            if (!ModelState.IsValid) return View(supplier);
+            _context.Add(supplier);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Supplier created successfully.";
+            return RedirectToAction(nameof(Details), new { id = supplier.SupplierId });
         }
 
-        // GET: Suppliers/Edit/5
         public async Task<IActionResult> Edit(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
             var supplier = await _context.Suppliers.FindAsync(id);
-            if (supplier == null)
-            {
-                return NotFound();
-            }
+            if (supplier == null) return NotFound();
             return View(supplier);
         }
 
-        // POST: Suppliers/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(short id, [Bind("SupplierId,CompanyName,ContactName,ContactTitle,Address,City,Region,PostalCode,Country,Phone,Fax,Homepage")] Supplier supplier)
         {
-            if (id != supplier.SupplierId)
-            {
-                return NotFound();
-            }
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(supplier);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!SupplierExists(supplier.SupplierId))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            return View(supplier);
+            if (id != supplier.SupplierId) return NotFound();
+            if (!await _context.Suppliers.AnyAsync(s => s.SupplierId == id)) return NotFound();
+            if (!ModelState.IsValid) return View(supplier);
+            _context.Update(supplier);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Supplier updated successfully.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        // GET: Suppliers/Delete/5
         public async Task<IActionResult> Delete(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
-            var supplier = await _context.Suppliers
-                .FirstOrDefaultAsync(m => m.SupplierId == id);
-            if (supplier == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
+            var supplier = await _context.Suppliers.FirstOrDefaultAsync(s => s.SupplierId == id);
+            if (supplier == null) return NotFound();
             return View(supplier);
         }
 
-        // POST: Suppliers/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(short id)
         {
             var supplier = await _context.Suppliers.FindAsync(id);
-            if (supplier != null)
+            if (supplier == null) return NotFound();
+            if (await _context.Products.AnyAsync(p => p.SupplierId == id))
             {
-                _context.Suppliers.Remove(supplier);
+                TempData["Error"] = "The supplier cannot be deleted because it has related products.";
+                return RedirectToAction(nameof(Index));
             }
-
+            _context.Suppliers.Remove(supplier);
             await _context.SaveChangesAsync();
+            TempData["Success"] = "Supplier deleted successfully.";
             return RedirectToAction(nameof(Index));
-        }
-
-        private bool SupplierExists(short id)
-        {
-            return _context.Suppliers.Any(e => e.SupplierId == id);
         }
     }
 }

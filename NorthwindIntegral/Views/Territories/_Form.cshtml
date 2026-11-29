@@ -1,0 +1,13 @@
+@model Territory
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="TerritoryDescription" class="form-label">Description</label>
+        <input asp-for="TerritoryDescription" class="form-control" />
+        <span asp-validation-for="TerritoryDescription" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="RegionId" class="form-label">Region</label>
+        <select asp-for="RegionId" class="form-select" asp-items="ViewBag.RegionId"></select>
+        <span asp-validation-for="RegionId" class="text-danger"></span>
+    </div>
+</div>

@@ -1,36 +1,10 @@
-@model NorthwindIntegral.Models.UsState
-
+@model UsState
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "State details";
 }
-
-<h1>Details</h1>
-
-<div>
-    <h4>UsState</h4>
-    <hr />
-    <dl class="row">
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.StateName)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.StateName)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.StateAbbr)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.StateAbbr)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.StateRegion)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.StateRegion)
-        </dd>
-    </dl>
-</div>
-<div>
-    <a asp-action="Edit" asp-route-id="@Model?.StateId">Edit</a> |
-    <a asp-action="Index">Back to List</a>
-</div>
+<h1 class="h3">State details</h1>
+<hr />
+<partial name="_Info" />
+<a asp-action="Edit" asp-route-id="@Model.StateId" class="btn btn-warning">Edit</a>
+<a asp-action="Delete" asp-route-id="@Model.StateId" class="btn btn-outline-danger">Delete</a>
+<a asp-action="Index" class="btn btn-secondary">Back to list</a>

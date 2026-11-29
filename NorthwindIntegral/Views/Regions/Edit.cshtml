@@ -1,34 +1,18 @@
-@model NorthwindIntegral.Models.Region
-
+@model Region
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Edit region";
 }
-
-<h1>Edit</h1>
-
-<h4>Region</h4>
+<h1 class="h3">Edit region</h1>
 <hr />
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Edit">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <input type="hidden" asp-for="RegionId" />
-            <div class="form-group">
-                <label asp-for="RegionDescription" class="control-label"></label>
-                <input asp-for="RegionDescription" class="form-control" />
-                <span asp-validation-for="RegionDescription" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
-            </div>
-        </form>
+<form asp-action="Edit" asp-route-id="@Model.RegionId">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <input type="hidden" asp-for="RegionId" />
+    <partial name="_Form" />
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a asp-action="Index" class="btn btn-secondary">Back to list</a>
     </div>
-</div>
-
-<div>
-    <a asp-action="Index">Back to List</a>
-</div>
-
+</form>
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }

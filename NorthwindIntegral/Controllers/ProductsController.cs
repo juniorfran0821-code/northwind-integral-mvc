@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +8,7 @@ namespace NorthwindIntegral.Controllers
 {
     public class ProductsController : Controller
     {
+        private const int PageSize = 5;
         private readonly NorthwindContext _context;
 
         public ProductsController(NorthwindContext context)
@@ -19,152 +16,134 @@ namespace NorthwindIntegral.Controllers
             _context = context;
         }
 
-        // GET: Products
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(int page = 1)
         {
-            var northwindContext = _context.Products.Include(p => p.Category).Include(p => p.Supplier);
-            return View(await northwindContext.ToListAsync());
+            var totalRecords = await _context.Products.CountAsync();
+            var totalPages = Math.Max(1, (int)Math.Ceiling(totalRecords / (double)PageSize));
+            page = Math.Clamp(page, 1, totalPages);
+            var items = await _context.Products
+                .Include(p => p.Category)
+                .Include(p => p.Supplier)
+                .OrderBy(p => p.ProductId)
+                .Skip((page - 1) * PageSize)
+                .Take(PageSize)
+                .ToListAsync();
+            ViewBag.Page = page;
+            ViewBag.TotalPages = totalPages;
+            ViewBag.TotalRecords = totalRecords;
+            return View(items);
         }
 
-        // GET: Products/Details/5
         public async Task<IActionResult> Details(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
             var product = await _context.Products
                 .Include(p => p.Category)
                 .Include(p => p.Supplier)
-                .FirstOrDefaultAsync(m => m.ProductId == id);
-            if (product == null)
-            {
-                return NotFound();
-            }
-
+                .FirstOrDefaultAsync(p => p.ProductId == id);
+            if (product == null) return NotFound();
             return View(product);
         }
 
-        // GET: Products/Create
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewData["CategoryId"] = new SelectList(_context.Categories, "CategoryId", "CategoryId");
-            ViewData["SupplierId"] = new SelectList(_context.Suppliers, "SupplierId", "SupplierId");
+            await LoadListsAsync();
             return View();
         }
 
-        // POST: Products/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("ProductId,ProductName,SupplierId,CategoryId,QuantityPerUnit,UnitPrice,UnitsInStock,UnitsOnOrder,ReorderLevel,Discontinued")] Product product)
+        public async Task<IActionResult> Create([Bind("ProductName,SupplierId,CategoryId,QuantityPerUnit,UnitPrice,UnitsInStock,UnitsOnOrder,ReorderLevel,Discontinued")] Product product)
         {
-            if (ModelState.IsValid)
+            await ValidateAsync(product);
+            if (!ModelState.IsValid)
             {
-                _context.Add(product);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                await LoadListsAsync(product.CategoryId, product.SupplierId);
+                return View(product);
             }
-            ViewData["CategoryId"] = new SelectList(_context.Categories, "CategoryId", "CategoryId", product.CategoryId);
-            ViewData["SupplierId"] = new SelectList(_context.Suppliers, "SupplierId", "SupplierId", product.SupplierId);
-            return View(product);
+            _context.Add(product);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Product created successfully.";
+            return RedirectToAction(nameof(Details), new { id = product.ProductId });
         }
 
-        // GET: Products/Edit/5
         public async Task<IActionResult> Edit(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
             var product = await _context.Products.FindAsync(id);
-            if (product == null)
-            {
-                return NotFound();
-            }
-            ViewData["CategoryId"] = new SelectList(_context.Categories, "CategoryId", "CategoryId", product.CategoryId);
-            ViewData["SupplierId"] = new SelectList(_context.Suppliers, "SupplierId", "SupplierId", product.SupplierId);
+            if (product == null) return NotFound();
+            await LoadListsAsync(product.CategoryId, product.SupplierId);
             return View(product);
         }
 
-        // POST: Products/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(short id, [Bind("ProductId,ProductName,SupplierId,CategoryId,QuantityPerUnit,UnitPrice,UnitsInStock,UnitsOnOrder,ReorderLevel,Discontinued")] Product product)
         {
-            if (id != product.ProductId)
+            if (id != product.ProductId) return NotFound();
+            if (!await _context.Products.AnyAsync(p => p.ProductId == id)) return NotFound();
+            await ValidateAsync(product);
+            if (!ModelState.IsValid)
             {
-                return NotFound();
+                await LoadListsAsync(product.CategoryId, product.SupplierId);
+                return View(product);
             }
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(product);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!ProductExists(product.ProductId))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            ViewData["CategoryId"] = new SelectList(_context.Categories, "CategoryId", "CategoryId", product.CategoryId);
-            ViewData["SupplierId"] = new SelectList(_context.Suppliers, "SupplierId", "SupplierId", product.SupplierId);
-            return View(product);
+            _context.Update(product);
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Product updated successfully.";
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        // GET: Products/Delete/5
         public async Task<IActionResult> Delete(short? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
-
+            if (id == null) return NotFound();
             var product = await _context.Products
                 .Include(p => p.Category)
                 .Include(p => p.Supplier)
-                .FirstOrDefaultAsync(m => m.ProductId == id);
-            if (product == null)
-            {
-                return NotFound();
-            }
-
+                .FirstOrDefaultAsync(p => p.ProductId == id);
+            if (product == null) return NotFound();
             return View(product);
         }
 
-        // POST: Products/Delete/5
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(short id)
         {
             var product = await _context.Products.FindAsync(id);
-            if (product != null)
+            if (product == null) return NotFound();
+            if (await _context.OrderDetails.AnyAsync(d => d.ProductId == id))
             {
-                _context.Products.Remove(product);
+                TempData["Error"] = "The product cannot be deleted because it appears in order details.";
+                return RedirectToAction(nameof(Index));
             }
-
+            _context.Products.Remove(product);
             await _context.SaveChangesAsync();
+            TempData["Success"] = "Product deleted successfully.";
             return RedirectToAction(nameof(Index));
         }
 
-        private bool ProductExists(short id)
+        private async Task ValidateAsync(Product product)
         {
-            return _context.Products.Any(e => e.ProductId == id);
+            if (product.CategoryId != null && !await _context.Categories.AnyAsync(c => c.CategoryId == product.CategoryId))
+                ModelState.AddModelError(nameof(Product.CategoryId), "Select a valid category.");
+            if (product.SupplierId != null && !await _context.Suppliers.AnyAsync(s => s.SupplierId == product.SupplierId))
+                ModelState.AddModelError(nameof(Product.SupplierId), "Select a valid supplier.");
+            if (product.UnitPrice < 0)
+                ModelState.AddModelError(nameof(Product.UnitPrice), "The unit price cannot be negative.");
+            if (product.UnitsInStock < 0)
+                ModelState.AddModelError(nameof(Product.UnitsInStock), "The units in stock cannot be negative.");
+            if (product.UnitsOnOrder < 0)
+                ModelState.AddModelError(nameof(Product.UnitsOnOrder), "The units on order cannot be negative.");
+            if (product.ReorderLevel < 0)
+                ModelState.AddModelError(nameof(Product.ReorderLevel), "The reorder level cannot be negative.");
+        }
+
+        private async Task LoadListsAsync(short? categoryId = null, short? supplierId = null)
+        {
+            var categories = await _context.Categories.OrderBy(c => c.CategoryName).ToListAsync();
+            var suppliers = await _context.Suppliers.OrderBy(s => s.CompanyName).ToListAsync();
+            ViewData["CategoryId"] = new SelectList(categories, "CategoryId", "CategoryName", categoryId);
+            ViewData["SupplierId"] = new SelectList(suppliers, "SupplierId", "CompanyName", supplierId);
         }
     }
 }
