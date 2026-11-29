@@ -1,8 +1,52 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Dashboard";
+    var groups = new[]
+    {
+        new { Name = "Catalog", Items = new[]
+        {
+            new { Label = "Products", Controller = "Products", Total = (int)ViewBag.TotalProducts },
+            new { Label = "Categories", Controller = "Categories", Total = (int)ViewBag.TotalCategories },
+            new { Label = "Suppliers", Controller = "Suppliers", Total = (int)ViewBag.TotalSuppliers }
+        } },
+        new { Name = "Sales", Items = new[]
+        {
+            new { Label = "Orders", Controller = "Orders", Total = (int)ViewBag.TotalOrders },
+            new { Label = "Order Details", Controller = "OrderDetails", Total = (int)ViewBag.TotalOrderDetails },
+            new { Label = "Customers", Controller = "Customers", Total = (int)ViewBag.TotalCustomers },
+            new { Label = "Shippers", Controller = "Shippers", Total = (int)ViewBag.TotalShippers }
+        } },
+        new { Name = "Staff", Items = new[]
+        {
+            new { Label = "Employees", Controller = "Employees", Total = (int)ViewBag.TotalEmployees },
+            new { Label = "Employee Territories", Controller = "EmployeeTerritories", Total = (int)ViewBag.TotalEmployeeTerritories },
+            new { Label = "Territories", Controller = "Territories", Total = (int)ViewBag.TotalTerritories },
+            new { Label = "Regions", Controller = "Regions", Total = (int)ViewBag.TotalRegions }
+        } },
+        new { Name = "Reference", Items = new[]
+        {
+            new { Label = "US States", Controller = "UsStates", Total = (int)ViewBag.TotalUsStates }
+        } }
+    };
 }
-
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="p-4 mb-4 rounded-3 nw-hero">
+    <h1 class="display-6 fw-bold text-white">Northwind Integral</h1>
+    <p class="lead text-white mb-0">Management of the Northwind database: catalog, sales, staff and reference data.</p>
 </div>
+@foreach (var group in groups)
+{
+    <h2 class="h5 mt-4 mb-3 text-uppercase text-muted">@group.Name</h2>
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+        @foreach (var item in group.Items)
+        {
+            <div class="col">
+                <div class="card nw-card h-100">
+                    <div class="card-body">
+                        <p class="text-muted mb-1">@item.Label</p>
+                        <p class="display-6 mb-2">@item.Total</p>
+                        <a asp-controller="@item.Controller" asp-action="Index" class="btn btn-sm btn-outline-primary">Open module</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
